@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#2E7D5E" />
+  <title>Mi Fichaje</title>
+  <meta name="description" content="Fichaje personal de horas de trabajo. Uso privado." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232E7D5E'/%3E%3Cpath d='M16 8v8l5 3' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- ── Navbar ── -->
+  <nav class="navbar navbar-expand sticky-top urg-nav">
+    <div class="container-xl">
+      <span class="navbar-brand d-flex align-items-center gap-2 mb-0">
+        <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#2E7D5E"/><path d="M16 8v8l5 3" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span class="brand-txt">Mi Fichaje<small id="brand-sub">registro personal</small></span>
+      </span>
+      <div class="ms-auto d-flex align-items-center gap-2">
+        <button class="btn btn-urg btn-sm d-none d-sm-inline-flex" type="button" data-bs-toggle="modal" data-bs-target="#entryModal" id="btn-new">+ Registro</button>
+        <button class="btn btn-light btn-sm border" type="button" data-bs-toggle="modal" data-bs-target="#profileModal" aria-label="Perfil">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>
+        </button>
+        <div class="dropdown">
+          <button class="btn btn-light btn-sm border" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Más opciones">⋮</button>
+          <ul class="dropdown-menu dropdown-menu-end shadow">
+            <li><button class="dropdown-item" id="btn-pdf">Exportar a PDF</button></li>
+            <li><button class="dropdown-item" id="btn-sites" data-bs-toggle="modal" data-bs-target="#sitesModal">Sitios y ubicaciones</button></li>
+            <li><hr class="dropdown-divider" /></li>
+            <li><button class="dropdown-item text-danger" id="btn-clear">Borrar todo</button></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <main class="container-xl py-3">
+    <!-- ── Fichaje ── -->
+    <section class="clock-card mb-3" aria-label="Fichaje">
+      <button id="btn-clock" class="btn btn-urg btn-clock" type="button">▶ Iniciar jornada</button>
+      <span id="clock-info" class="clock-info"></span>
+    </section>
+
+    <!-- ── Resumen ── -->
+    <section class="row g-2 g-md-3 mb-3" aria-label="Resumen">
+      <div class="col-6 col-md-3">
+        <div class="stat-card h-100">
+          <span class="stat-label">Horas del mes</span>
+          <strong id="stat-hours" class="stat-value tnum">0</strong>
+          <span class="stat-foot" id="stat-hours-foot">total</span>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="stat-card stat-accent h-100">
+          <span class="stat-label">Tiempo operación</span>
+          <strong id="stat-op" class="stat-value tnum">0</strong>
+          <span class="stat-foot">bruto (sin pausa)</span>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="stat-card h-100">
+          <span class="stat-label">Cantidad</span>
+          <strong id="stat-amount" class="stat-value tnum">$0</strong>
+          <span class="stat-foot" id="stat-pausa">pausa 0 min</span>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="stat-card h-100">
+          <span class="stat-label">Trabajos</span>
+          <strong id="stat-jobs" class="stat-value tnum">0</strong>
+          <span class="stat-foot" id="stat-places">0 sitios</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── Controles ── -->
+    <div class="row g-2 mb-3 align-items-center">
+      <div class="col-7 col-md-3">
+        <select id="filter-month" class="form-select form-select-sm" aria-label="Filtrar por mes"><option value="all">Todos los meses</option></select>
+      </div>
+      <div class="col-5 col-md-4">
+        <input id="search" class="form-control form-control-sm" type="search" placeholder="Buscar sitio o nota…" />
+      </div>
+    </div>
+
+    <!-- ── Calendario ── -->
+    <div class="card urg-card mb-3">
+      <div class="cal-head">
+        <button class="cal-nav" id="cal-prev" type="button" aria-label="Mes anterior">‹</button>
+        <span id="cal-title" class="cal-title">—</span>
+        <button class="cal-nav" id="cal-next" type="button" aria-label="Mes siguiente">›</button>
+      </div>
+      <div class="cal-dows" aria-hidden="true"><span>L</span><span>M</span><span>X</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
+      <div id="cal-grid" class="cal-grid"></div>
+      <div class="cal-legend">
+        <span>Menos</span>
+        <span class="lg lg-l1"></span><span class="lg lg-l2"></span><span class="lg lg-l3"></span>
+        <span>Más horas</span>
+        <span class="ms-auto cal-tip">Toca un día para añadir</span>
+      </div>
+    </div>
+
+    <!-- ── Mapa ── -->
+    <div class="card urg-card mb-3">
+      <div class="card-header urg-card-head">
+        <button class="map-toggle" type="button" data-bs-toggle="collapse" data-bs-target="#mapCollapse" aria-expanded="true">
+          <span>Dónde he estado</span>
+          <small id="map-count" class="text-muted">0 puntos</small>
+        </button>
+      </div>
+      <div id="mapCollapse" class="collapse show">
+        <div id="map" role="application" aria-label="Mapa de puntos de trabajo"></div>
+        <p class="map-note mb-0">Cada punto es un sitio donde trabajaste. Al fichar entrada se marca tu ubicación (GPS) o pon la dirección del sitio en <b>Sitios y ubicaciones</b>.</p>
+      </div>
+    </div>
+
+    <!-- ── Lista de registros ── -->
+    <h2 class="list-title">Registros</h2>
+    <div id="list" class="d-flex flex-column gap-2"></div>
+    <nav id="pager" class="pager" aria-label="Paginación de registros"></nav>
+    <div id="empty" class="empty-state">
+      <p>Sin registros en este filtro.</p>
+      <span>Pulsa <b>Iniciar jornada</b> o toca un día del calendario.</span>
+    </div>
+
+    <footer class="foot">Uso personal · datos guardados solo en este navegador. Exporta a PDF para tener respaldo.</footer>
+  </main>
+
+  <!-- ── Botón flotante (móvil) ── -->
+  <button class="fab d-sm-none" type="button" data-bs-toggle="modal" data-bs-target="#entryModal" aria-label="Nuevo registro">+</button>
+
+  <!-- ── Modal: registro ── -->
+  <div class="modal fade" id="entryModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+      <div class="modal-content">
+        <form id="entry-form" autocomplete="off">
+          <div class="modal-header">
+            <h5 class="modal-title" id="entryModalTitle">Nuevo registro</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+          </div>
+          <div class="modal-body">
+            <input type="hidden" name="id" />
+            <input type="hidden" name="lat" />
+            <input type="hidden" name="lng" />
+            <div class="row g-3">
+              <div class="col-12 col-sm-6">
+                <label class="form-label" for="f-fecha">Fecha</label>
+                <input id="f-fecha" name="fecha" type="date" class="form-control" required />
+              </div>
+              <div class="col-12 col-sm-6">
+                <label class="form-label" for="f-tipo">Tipo de trabajo / sitio</label>
+                <input id="f-tipo" name="tipo" class="form-control" list="sites-list" placeholder="Nombre del sitio…" required />
+                <datalist id="sites-list"></datalist>
+              </div>
+              <div class="col-6 col-sm-4">
+                <label class="form-label" for="f-inicio">Hora inicio</label>
+                <input id="f-inicio" name="inicio" type="time" class="form-control" />
+              </div>
+              <div class="col-6 col-sm-4">
+                <label class="form-label" for="f-fin">Hora fin</label>
+                <input id="f-fin" name="fin" type="time" class="form-control" />
+              </div>
+              <div class="col-6 col-sm-4">
+                <label class="form-label" for="f-pausa">Pausa (min)</label>
+                <input id="f-pausa" name="pausa" type="number" min="0" step="5" inputmode="numeric" class="form-control" placeholder="0" />
+              </div>
+              <div class="col-6 col-sm-4">
+                <label class="form-label" for="f-horas">Hora total <span class="auto-tag">auto</span></label>
+                <div class="input-group">
+                  <input id="f-horas" name="horas" type="number" step="0.25" min="0" inputmode="decimal" class="form-control" placeholder="0" required />
+                  <span class="input-group-text">h</span>
+                </div>
+              </div>
+              <div class="col-6 col-sm-4">
+                <label class="form-label" for="f-amount">Cantidad ($)</label>
+                <input id="f-amount" name="amount" type="number" min="0" step="0.01" inputmode="decimal" class="form-control" placeholder="0" />
+              </div>
+              <div class="col-12 col-sm-4 d-flex align-items-end">
+                <span id="f-op-hint" class="op-hint">Operación: 0 h</span>
+              </div>
+              <div class="col-12">
+                <button type="button" id="f-geo" class="btn btn-sm btn-light border d-inline-flex align-items-center gap-1">
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11Z"/><circle cx="12" cy="10" r="2.5"/></svg>
+                  Marcar dónde estoy
+                </button>
+                <span id="f-geo-hint" class="geo-hint"></span>
+              </div>
+              <div class="col-12">
+                <label class="form-label" for="f-notas">Notas</label>
+                <input id="f-notas" name="notas" type="text" class="form-control" placeholder="Detalle, turno, observación…" />
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Cancelar</button>
+            <button type="submit" class="btn btn-urg">Guardar</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Modal: perfil ── -->
+  <div class="modal fade" id="profileModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+      <div class="modal-content">
+        <form id="profile-form" autocomplete="off">
+          <div class="modal-header">
+            <h5 class="modal-title">Mi perfil</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+          </div>
+          <div class="modal-body">
+            <div class="row g-3">
+              <div class="col-12">
+                <label class="form-label" for="p-nombre">Nombre</label>
+                <input id="p-nombre" name="nombre" class="form-control" placeholder="Tu nombre" />
+              </div>
+              <div class="col-12">
+                <label class="form-label" for="p-sitio">Sitio de trabajo habitual</label>
+                <input id="p-sitio" name="sitio" class="form-control" placeholder="Trabajo" />
+              </div>
+              <div class="col-6">
+                <label class="form-label" for="p-hini">Hora inicio habitual</label>
+                <input id="p-hini" name="hini" type="time" class="form-control" required />
+              </div>
+              <div class="col-6">
+                <label class="form-label" for="p-hfin">Hora fin habitual</label>
+                <input id="p-hfin" name="hfin" type="time" class="form-control" required />
+              </div>
+              <div class="col-12">
+                <label class="form-label" for="p-desde">Trabajo desde</label>
+                <input id="p-desde" name="desde" type="date" class="form-control" required />
+              </div>
+              <div class="col-12">
+                <button type="button" id="btn-fill" class="btn btn-sm btn-light border">Rellenar días laborables hasta ayer</button>
+                <div class="form-text">Crea los días lunes–viernes que falten desde «Trabajo desde» con el horario guardado. Luego edita cualquiera tocándolo.</div>
+              </div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Cancelar</button>
+            <button type="submit" class="btn btn-urg">Guardar</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Modal: sitios y ubicaciones ── -->
+  <div class="modal fade" id="sitesModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title">Sitios y ubicaciones</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+        </div>
+        <div class="modal-body">
+          <p class="text-muted small mb-3">Escribe la dirección de cada sitio y pulsa <b>Ubicar</b> para que aparezca en el mapa. Se guarda para la próxima vez.</p>
+          <div id="sites-manager" class="d-flex flex-column gap-2"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-urg" data-bs-dismiss="modal">Listo</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-wrap"><div id="toast" class="toast-msg" role="status" aria-live="polite"></div></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+  <script src="./app.js" defer></script>
+</body>
+</html>
